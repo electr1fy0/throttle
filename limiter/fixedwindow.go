@@ -1,7 +1,6 @@
 package limiter
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -31,15 +30,11 @@ type FixedWindowLimiter struct {
 // Every user gets a counter per window
 // Reset counter as window expires
 func (l *FixedWindowLimiter) Allow(userID string) bool {
-	windowID := fmt.Sprintf("meow-%d", 01)
 
-	key := userID + ":" + windowID
+	key := userID
 	cnt := l.store.Increment(key, l.window)
-	if cnt > l.limit {
-		return false
-	}
 
-	return true
+	return cnt <= l.limit
 }
 
 func NewFixedWindowLimiter(limit int, window time.Duration, clock Clock, store Store) *FixedWindowLimiter {

@@ -1,6 +1,7 @@
 package limiter
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -44,10 +45,16 @@ func NewMemoryStore(clock Clock) MemoryStore {
 func TestFixedWindow(t *testing.T) {
 	clock := &MockClock{current: time.Unix(0, 0)}
 	store := NewMemoryStore(clock)
-	l := NewFixedWindowLimiter(3, time.Minute, clock, &store)
+	l := NewFixedWindowLimiter(3, time.Second, clock, &store)
 
 	assert.True(t, l.Allow("user:1"))
 	assert.True(t, l.Allow("user:1"))
 	assert.True(t, l.Allow("user:1"))
 	assert.False(t, l.Allow("user:1"))
+
+	clock.Advance(1001 * time.Millisecond)
+	fmt.Println(clock.Now())
+	assert.True(t, l.Allow("user:1"))
+	assert.True(t, l.Allow("user:1"))
+	assert.True(t, l.Allow("user:1"))
 }
