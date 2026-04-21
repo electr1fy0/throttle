@@ -15,7 +15,6 @@ type SlidingMockStore struct {
 
 func (s *SlidingMockStore) Append(key string, ts time.Time) {
 	s.data[key] = append(s.data[key], ts)
-	fmt.Println(s.data[key])
 }
 
 func (s *SlidingMockStore) Range(key string, from time.Duration) (filtered []time.Time) {
@@ -54,4 +53,35 @@ func TestSlidingWindow(t *testing.T) {
 
 	// time
 	clock.Advance(1001 * time.Second)
+}
+
+func TestSlidingWindowReset(t *testing.T) {
+	clock := &MockClock{time.Unix(0, 0)}
+	store := &SlidingMockStore{
+		data:  make(map[string][]time.Time),
+		clock: clock,
+	}
+	l := NewSlidingWindowLimiter(clock, store, 3, 1*time.Second)
+	assert.True(t, l.Allow("user:1"))
+	assert.True(t, l.Allow("user:1"))
+	assert.True(t, l.Allow("user:1"))
+
+	clock.Advance(1004 * time.Second)
+	assert.True(t, l.Allow("user:1"))
+}
+
+func TestSlidingWindowBorder(t *testing.T) {
+	clock := &MockClock{time.Unix(0, 0)}
+	store := &SlidingMockStore{
+		data:  make(map[string][]time.Time),
+		clock: clock,
+	}
+
+	l := NewSlidingWindowLimiter(clock, store, 3, 1*time.Second)
+	clock.Advance(900 * time.Millisecond)
+	assert.True(t, l.Allow("user:1"))
+	assert.True(t, l.Allow("user:1"))
+	assert.True(t, l.Allow("user:1"))
+	clock.Advance(102 * time.Millisecond)
+	assert.False(t, l.Allow("user:1"))
 }
