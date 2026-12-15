@@ -16,10 +16,15 @@ type Store interface {
 	Increment(key string, ttl time.Duration) int
 }
 
-type RedisStore struct {
-	// later
+type Entry struct {
+	value     int
+	expiresAt time.Time
 }
 
+type MemoryStore struct {
+	data  map[string]*Entry
+	clock Clock
+}
 type FixedWindowLimiter struct {
 	limit  int
 	window time.Duration
@@ -29,11 +34,21 @@ type FixedWindowLimiter struct {
 
 // Every user gets a counter per window
 // Reset counter as window expires
+
+func (s *MemoryStore) Increment(key string, ttl time.Duration) int {
+	entry, ok := s.data[key]
+
+	if !ok || s.clock.Now().After(entry.expiresAt) {
+		s.data[key] = &Entry{value: 1, expiresAt: s.clock.Now().Add(ttl)}
+	} else {
+		s.data[key].value++
+	}
+
+	return s.data[key].value
+}
+
 func (l *FixedWindowLimiter) Allow(userID string) bool {
-
-	key := userID
-	cnt := l.store.Increment(key, l.window)
-
+	cnt := l.store.Increment(userID, l.window)
 	return cnt <= l.limit
 }
 
