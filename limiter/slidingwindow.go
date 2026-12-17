@@ -1,7 +1,6 @@
 package limiter
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -30,7 +29,6 @@ func NewSlidingWindowLimiter(clock Clock, store LogStore, limit int, window time
 func (l *SlidingWindowLimiter) Allow(userID string) bool {
 	key := userID
 	if l.store.Count(key, l.window) < l.limit {
-		fmt.Println(l.limit, l.store.Range(key, l.window))
 		l.store.Append(key, l.clock.Now())
 		return true
 	}

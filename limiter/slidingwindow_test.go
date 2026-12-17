@@ -1,7 +1,6 @@
 package limiter
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -21,7 +20,6 @@ func (s *SlidingMockStore) Range(key string, from time.Duration) (filtered []tim
 	cutOff := s.clock.Now().Add(-from)
 	for _, event := range s.data[key] {
 		if event.After(cutOff) {
-			fmt.Println("eve", event)
 			filtered = append(filtered, event)
 		}
 	}
